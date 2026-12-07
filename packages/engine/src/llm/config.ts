@@ -4,6 +4,8 @@ import { ROLES, type ReasoningEffort, type Role } from "./types";
 export interface LlmConfig {
   /** Base URL including the version segment, e.g. `https://host/v1`. No trailing slash. */
   baseUrl: string;
+  /** Optional, single-hop fallback; no recursive routing. */
+  fallback?: Omit<LlmConfig, "fallback">;
   apiKey: string;
   /** Default model for any role without its own override. */
   model: string;
@@ -64,6 +66,10 @@ export function loadLlmConfig(env: Record<string, string | undefined> = process.
     const problems = parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`);
     throw new Error(`Invalid model configuration:\n  ${problems.join("\n  ")}`);
   }
+  const fallbackValues = [env.LLM_FALLBACK_BASE_URL, env.LLM_FALLBACK_API_KEY, env.LLM_FALLBACK_MODEL];
+  const fallback = fallbackValues.some(value => value !== undefined)
+    ? loadLlmConfig({ LLM_BASE_URL: fallbackValues[0], LLM_API_KEY: fallbackValues[1], LLM_MODEL: fallbackValues[2] })
+    : undefined;
   const model = parsed.data.LLM_MODEL;
   const override: Record<Role, string | undefined> = {
     recon: parsed.data.LLM_MODEL_RECON,
@@ -73,6 +79,7 @@ export function loadLlmConfig(env: Record<string, string | undefined> = process.
   };
   const models = Object.fromEntries(ROLES.map((role) => [role, override[role] ?? model])) as Record<Role, string>;
   return {
+    ...(fallback && { fallback }),
     baseUrl: parsed.data.LLM_BASE_URL.replace(/\/+$/, ""),
     apiKey: parsed.data.LLM_API_KEY,
     model,

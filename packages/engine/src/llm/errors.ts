@@ -7,6 +7,8 @@ export class LlmError extends Error {
       status?: number;
       /** Safe to repeat the request unchanged. */
       retryable: boolean;
+      /** Explicit allowlist for cross-provider routing, separate from retries. */
+      fallbackEligible?: boolean;
       /** Server-requested delay before retrying. */
       retryAfterMs?: number;
       cause?: unknown;
@@ -36,16 +38,39 @@ const MAX_ERROR_BODY = 2_000;
 
 /** Builds the error for a non-2xx response. */
 export async function errorFromResponse(response: Response): Promise<LlmError> {
-  const body = (await response.text().catch(() => "")).slice(0, MAX_ERROR_BODY);
   const status = response.status;
+  let body: string;
+  try {
+    body = await response.text();
+  } catch (cause) {
+    const ErrorType = status === 402 ? LlmQuotaError : LlmError;
+    return new ErrorType(`Model request failed with ${status}: incomplete error body`, { status, retryable: false, cause });
+  }
+  if (body.length > MAX_ERROR_BODY) {
+    return new LlmError(`Model request failed with ${status}: oversized error body`, { status, retryable: false });
+  }
   const message = `Model request failed with ${status}: ${extractMessage(body)}`;
 
-  if (status === 402 || (status === 429 && /quota|billing|credit/i.test(body))) {
+  // Structured billing codes are terminal; a renewable request/token quota is not billing.
+  let codes: string[] = [];
+  try {
+    const parsed = JSON.parse(body);
+    codes = [parsed?.error?.code, parsed?.error?.type, parsed?.code].filter((value): value is string => typeof value === "string");
+  } catch { /* Plain-text provider errors remain supported conservatively. */ }
+  const billingCode = codes.some(code => /^(insufficient_quota|billing_hard_limit_reached|billing_not_active|credit_balance_exhausted|payment_required)$/.test(code));
+  if (status === 402 || billingCode || /insufficient[_ ]quota|billing|credit|payment|balance/i.test(body)) {
     return new LlmQuotaError(message, { status, retryable: false });
   }
 
+  if (/quota/i.test(body) && !codes.some(code => code === "rate_limit_exceeded" || code === "rate_limit_error")) {
+    return new LlmError(message, { status, retryable: false });
+  }
+  if (/policy|refus|safety|moderation|content_filter|blocked|not.allowed/i.test(body)) {
+    return new LlmError(message, { status, retryable: false });
+  }
   const retryable = status === 408 || status === 409 || status === 429 || status >= 500;
-  return new LlmError(message, { status, retryable, retryAfterMs: parseRetryAfter(response.headers) });
+  const fallbackEligible = status === 408 || status === 429 || (status >= 500 && status <= 599);
+  return new LlmError(message, { status, retryable, fallbackEligible, retryAfterMs: parseRetryAfter(response.headers) });
 }
 
 function extractMessage(body: string): string {

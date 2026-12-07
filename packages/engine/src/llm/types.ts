@@ -69,6 +69,8 @@ export interface Usage {
 }
 
 export interface ChatResult {
+  /** Actual requested model/endpoint, never credentials. Optional for test clients. */
+  provenance?: { model: string; baseUrl: string; fallback: boolean };
   content: string;
   reasoning: string;
   toolCalls: ToolCall[];

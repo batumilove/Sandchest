@@ -71,13 +71,14 @@ export function createLlmClient(config: LlmConfig, options: LlmClientOptions = {
       return stream.result();
     } catch (error) {
       if (request.signal?.aborted) throw request.signal.reason;
+      // A known HTTP failure must retain its classification even when its body timed out.
+      if (error instanceof LlmError) throw error;
       if (idle.signal.aborted) {
-        throw new LlmError(`Model sent nothing for ${idleTimeoutMs}ms`, { retryable: true, cause: error });
+        throw new LlmError(`Model sent nothing for ${idleTimeoutMs}ms`, { retryable: true, fallbackEligible: true, cause: error });
       }
       if (overall.aborted) {
-        throw new LlmError(`Model response took longer than ${requestTimeoutMs}ms`, { retryable: true, cause: error });
+        throw new LlmError(`Model response took longer than ${requestTimeoutMs}ms`, { retryable: true, fallbackEligible: true, cause: error });
       }
-      if (error instanceof LlmError) throw error;
       throw new LlmError(`Model request failed: ${(error as Error).message}`, { retryable: true, cause: error });
     } finally {
       clearTimeout(timer);
@@ -98,8 +99,18 @@ export function createLlmClient(config: LlmConfig, options: LlmClientOptions = {
 
       for (let attemptNumber = 1; ; attemptNumber++) {
         try {
-          return { ...(await attempt(request, body, emit)), retries: attemptNumber - 1 };
+          return { ...(await attempt(request, body, emit)), retries: attemptNumber - 1,
+            provenance: { model: config.models?.[request.role] ?? config.model, baseUrl: provenanceUrl(config.baseUrl), fallback: false } };
         } catch (error) {
+          if (request.signal?.aborted) throw request.signal.reason;
+          if (config.fallback && !delivered && error instanceof LlmError && error.retryable &&
+              error.options.fallbackEligible && attemptNumber >= maxAttempts) {
+            const { fallback: _nested, ...fallbackConfig } = config.fallback as LlmConfig;
+            const result = await createLlmClient(fallbackConfig, options).chat(request, emit);
+            return { ...result, retries: attemptNumber + result.retries,
+              provenance: { model: fallbackConfig.models?.[request.role] ?? fallbackConfig.model,
+                baseUrl: provenanceUrl(fallbackConfig.baseUrl), fallback: true } };
+          }
           if (!(error instanceof LlmError) || !error.retryable || delivered || attemptNumber >= maxAttempts) {
             throw error;
           }
@@ -109,6 +120,15 @@ export function createLlmClient(config: LlmConfig, options: LlmClientOptions = {
       }
     },
   };
+}
+
+function provenanceUrl(baseUrl: string): string {
+  try {
+    const url = new URL(baseUrl);
+    return `${url.origin}${url.pathname}`;
+  } catch {
+    return "(invalid endpoint)";
+  }
 }
 
 function buildBody(config: LlmConfig, request: ChatRequest): string {
