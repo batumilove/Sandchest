@@ -49,10 +49,10 @@ After that, a deep scan costs credits by the repository's size in lines of code,
 | --- | --- |
 | Under 100,000 lines | 5 |
 | Under 300,000 lines | 10 |
-| Under 1,000,000 lines | 25 |
-| 1,000,000 lines or more | Not scanned. Get in touch. |
+| Under 2,000,000 lines | 25 |
+| 2,000,000 lines or more | Not scanned. Get in touch. |
 
-Repositories of a million lines or more aren't scanned at all, by recon, reviews or deep scans.
+Deep scans require fewer than 2,000,000 lines of code.
 
 ## How credits are charged
 
@@ -98,4 +98,4 @@ Payments are processed by Stripe, through the billing service Autumn. Sandchest 
 
 ## Self-hosted
 
-A self-hosted Sandchest has billing turned off: no plan, no credits and nothing to buy. You pay only for your own servers and model usage. The operational limits still apply: one deep scan at a time per repository, no scans of repositories with a million lines or more, and at most two scans at a time per account, with two more for recon. See [Self-hosting](/docs/self-hosting#limits-without-billing).
+A self-hosted Sandchest has billing turned off: no plan, no credits and nothing to buy. You pay only for your own servers and model usage. The operational limits still apply: one deep scan at a time per repository, a limit of fewer than 2,000,000 lines of code for deep scans, and at most two scans at a time per account, with two more for recon. See [Self-hosting](/docs/self-hosting#limits-without-billing).

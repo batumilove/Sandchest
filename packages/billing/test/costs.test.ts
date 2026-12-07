@@ -5,8 +5,9 @@ test("most PR reviews are 1 credit; larger ones 2 or 3", () => {
   expect([0, 100, 500, 501, 2_000, 2_001, 5_000, 50_000].map(prReviewCredits)).toEqual([1, 1, 1, 2, 2, 3, 3, 3]);
 });
 
-test("deep scans are charged by size and refused at a million lines", () => {
-  expect([10, 99_999, 100_000, 299_999, 999_999, 1_000_000].map(deepScanCredits)).toEqual([5, 5, 10, 10, 25, undefined]);
+test("deep scans are charged by size and refused at two million lines", () => {
+  expect([10, 99_999, 100_000, 299_999, 300_000, 1_000_000, 1_999_999, 2_000_000, 2_000_001].map(deepScanCredits))
+    .toEqual([5, 5, 10, 10, 25, 25, 25, undefined, undefined]);
 });
 
 test("a purchase is priced whole at the tier its size reaches", async () => {

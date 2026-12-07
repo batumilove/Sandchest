@@ -3,6 +3,7 @@
  * The Dig button's action, in its own module so pages that only show
  * findings or settings never trace the workflow runtime it needs.
  */
+import { DEEP_SCAN_LOC_CAP } from "@sandchest/billing/costs";
 import { repoForUser } from "@sandchest/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -46,7 +47,7 @@ export async function dig(repoId: string): Promise<DigOutcome> {
     const messages = {
       not_installed: "Sandchest is no longer installed on this repository.",
       running: "A deep scan is already running.",
-      too_large: "This repository is over a million lines. Get in touch to scan it.",
+      too_large: `Deep scans require fewer than ${DEEP_SCAN_LOC_CAP.toLocaleString("en")} lines of code. Get in touch to scan this repository.`,
       no_plan: `${row.org.githubLogin} needs a plan before Sandchest can scan.`,
       out_of_credits: result.credits ? `Out of credits: this deep scan needs ${result.credits}.` : `${row.org.githubLogin} is out of credits. Top up to keep scanning.`,
     };

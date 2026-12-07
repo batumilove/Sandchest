@@ -13,11 +13,14 @@ export const PR_REVIEW_TIERS: ReadonlyArray<{ maxLines: number; credits: number 
 /** Lines a PR review covers before it narrows to the most security-relevant files. */
 export const PR_REVIEW_LINE_CAP = 5_000;
 
+/** Deep scans require fewer hand-written lines of code than this limit. */
+export const DEEP_SCAN_LOC_CAP = 2_000_000;
+
 /** Deep scans are charged by repository size (hand-written lines of code). */
 export const DEEP_SCAN_TIERS: ReadonlyArray<{ maxLoc: number; credits: number }> = [
   { maxLoc: 100_000, credits: 5 },
   { maxLoc: 300_000, credits: 10 },
-  { maxLoc: 1_000_000, credits: 25 },
+  { maxLoc: DEEP_SCAN_LOC_CAP, credits: 25 },
 ];
 
 export function prReviewCredits(changedLines: number): number {

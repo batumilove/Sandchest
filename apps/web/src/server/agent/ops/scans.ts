@@ -1,4 +1,5 @@
 /** Repositories and scans: what's installed, deep scans on demand, and following a scan live. */
+import { DEEP_SCAN_LOC_CAP } from "@sandchest/billing/costs";
 import { canSeeScan, dashboardRepos, dashboardScans, feedSince, scanForUser, scanStatusOnly, threatModel } from "@sandchest/db";
 import { z } from "zod";
 import { track } from "../../analytics";
@@ -122,7 +123,7 @@ export const scanOps = [
           case "not_installed":
             throw new ApiError(409, "not_installed", `Sandchest is no longer installed on ${row.repo.fullName}.`);
           case "too_large":
-            throw new ApiError(422, "too_large", "This repository is over a million lines of code, too large for a deep scan.");
+            throw new ApiError(422, "too_large", `Deep scans require fewer than ${DEEP_SCAN_LOC_CAP.toLocaleString("en")} lines of code.`);
           case "no_plan":
             throw new ApiError(402, "no_plan", `${login} has no plan, so nothing scans. Call get_billing for ${login}: claim free credits or buy credits first.`, { account: login });
           case "out_of_credits":

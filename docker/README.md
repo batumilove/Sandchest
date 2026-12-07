@@ -1,6 +1,6 @@
 # Self-hosting Sandchest
 
-A self-hosted Sandchest sends nothing to us. There's no telemetry and no billing, and plans and credits are switched off. The safety limits stay. Each repository gets one deep scan a day, each account runs at most two scans at a time, and repositories over a million lines aren't scanned.
+A self-hosted Sandchest sends nothing to us. There's no telemetry and no billing, and plans and credits are switched off. The safety limits stay. Each repository gets one deep scan a day, each account runs at most two scans at a time, and deep scans require fewer than 2,000,000 lines of code.
 
 You get two containers: `web`, which serves the dashboard and webhooks and runs scans, and `postgres`. You also get a GitHub App of your own, created in one click by the server's setup page.
 

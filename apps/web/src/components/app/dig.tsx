@@ -1,5 +1,5 @@
 import type { DashboardRepo } from "@sandchest/db";
-import { DEEP_SCAN_TIERS } from "@sandchest/billing";
+import { DEEP_SCAN_LOC_CAP, DEEP_SCAN_TIERS } from "@sandchest/billing/costs";
 import { digState } from "@/lib/dig-state";
 import { plural } from "@/lib/format";
 import type { OrgPlan } from "@/server/org-plans";
@@ -30,7 +30,7 @@ export function Dig({ repo, plan }: { repo: DashboardRepo; plan: OrgPlan }) {
     case "too_large":
       return (
         <div className="repo-dig">
-          <span className="repo-dig-note">Over a million lines: get in touch to scan it.</span>
+          <span className="repo-dig-note">{DEEP_SCAN_LOC_CAP.toLocaleString("en")} lines or more. Get in touch to scan this repository.</span>
         </div>
       );
     case "ready": {

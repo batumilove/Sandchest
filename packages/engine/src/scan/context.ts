@@ -27,7 +27,7 @@ export interface ScanLimits {
   reconTurns: number;
   /** Model requests in flight at once across the scan. Default 12. */
   concurrency: number;
-  /** Largest repository scanned, in lines of hand-written code. Default 1,000,000. */
+  /** Largest repository scanned, in lines of hand-written code. Default 2,000,000. */
   maxLoc: number;
   /** PR reviews: hunters at most. Default 3. */
   prMaxHunters: number;
@@ -54,7 +54,7 @@ export const DEFAULT_LIMITS: ScanLimits = {
   skepticTurns: 10,
   reconTurns: 10,
   concurrency: 12,
-  maxLoc: 1_000_000,
+  maxLoc: 2_000_000,
   prMaxHunters: 3,
   prLineCap: 5_000,
   timeBudgetMs: 15 * 60_000,
